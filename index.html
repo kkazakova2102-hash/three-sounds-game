@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Дело о трёх звуках — ферма редиса</title>
+<style>
+:root{--g:#5fb54a;--dg:#2f7d32;--sky:#bfe8ff;--wood:#b9824a;--dw:#8a5a2b;--cream:#fff6dc;--red:#d9442f;--ink:#3b2a1a;--gold:#ffc83d;--blue:#4aa8e0}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;background:#8fd16a;color:var(--ink);min-height:100vh}
+#hud{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 14px;background:var(--dw);color:#fff;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px #0004}
+#hud h1{font-size:18px;margin:0}
+#coins{background:var(--gold);color:var(--ink);padding:4px 12px;border-radius:20px;font-weight:700;position:relative}
+#badges{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
+.badge{background:#fff3;border-radius:12px;padding:2px 8px}
+#meter{background:#222;color:#7fff7f;font-family:monospace;padding:4px 10px;border-radius:8px;min-width:150px;text-align:center;font-weight:700;transition:color .2s}
+#meter.ok{color:#ffe14a}#meter.hi{color:#ff9a3d}#meter.off{color:#667}
+#progress{display:flex;gap:4px;padding:6px 14px;background:#6b4423}
+#progress i{flex:1;height:10px;border-radius:5px;background:#0003}
+#progress i.done{background:var(--g)}#progress i.cur{background:var(--gold)}
+#scene{width:100%;max-width:980px;margin:0 auto;display:block;height:auto}
+main{max-width:980px;margin:0 auto;padding:0 12px 40px}
+.panel{background:var(--cream);border:4px solid var(--dw);border-radius:18px;padding:16px 18px;box-shadow:0 6px 0 #0003;margin-top:-6px}
+.say{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}
+.say .bubble{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:10px 14px;position:relative;font-size:17px;line-height:1.35;flex:1}
+.say .bubble:before{content:"";position:absolute;left:-14px;top:16px;border:8px solid transparent;border-right:14px solid var(--ink)}
+.say .who{font-weight:700;color:var(--red);font-size:13px}
+h2{margin:0 0 8px;font-size:22px;color:var(--dg)}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:10px 18px;background:var(--g);color:#fff;font-weight:700;box-shadow:0 4px 0 var(--dg);transition:transform .08s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--dg)}
+button.alt{background:var(--blue);box-shadow:0 4px 0 #2a7aac}
+button.red{background:var(--red);box-shadow:0 4px 0 #8e2616}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.card{background:#fff;border:3px solid var(--wood);border-radius:14px;padding:10px 14px;flex:1;min-width:200px}
+.note{font-size:14px;opacity:.85}
+.feedback{margin-top:10px;padding:10px 14px;border-radius:12px;font-weight:600}
+.feedback.good{background:#d7f5c8;border:2px solid var(--dg)}
+.feedback.bad{background:#ffe0d6;border:2px solid var(--red)}
+input[type=range]{width:100%;accent-color:var(--red)}
+table{border-collapse:collapse;width:100%}td,th{border:2px solid var(--wood);padding:6px 10px;text-align:center}th{background:#f1dcb4}
+.boxes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.box{background:linear-gradient(#d9a066,#b9824a);border:4px solid var(--dw);border-radius:12px;padding:8px;text-align:center;color:#fff;font-weight:700}
+.cups{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+svg.cup{width:56px;height:80px;cursor:pointer}
+.water{position:relative;height:46px;background:#cde9f7;border:3px solid var(--ink);border-radius:23px;overflow:hidden;margin:10px 0}
+.zone{position:absolute;top:0;bottom:0;background:#6fd05a88;border-left:3px dashed var(--dg);border-right:3px dashed var(--dg)}
+.needle{position:absolute;top:-2px;bottom:-2px;width:8px;margin-left:-4px;background:var(--red);border-radius:4px}
+.ruler{position:relative;height:56px;background:#f6e4a8;border:3px solid var(--ink);border-radius:8px;cursor:crosshair;margin:8px 0;background-image:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 10%)}
+.ruler span{position:absolute;bottom:2px;font-size:11px;font-weight:700}
+.mark{position:absolute;top:0;bottom:0;width:4px;background:var(--red)}
+.scope{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.slide{aspect-ratio:1;border-radius:50%;border:4px solid #444;background:#cfe9d0;cursor:pointer;position:relative;overflow:hidden;padding:0;box-shadow:inset 0 0 14px #0006;color:#234;font-weight:700}
+.slide.seen{outline:4px solid var(--gold)}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--wood);border:3px solid var(--wood)}
+.opt.right{background:#d7f5c8}.opt.wrong{background:#ffe0d6}
+.pop{position:fixed;pointer-events:none;font-weight:800;font-size:22px;color:#b8860b;text-shadow:0 2px #fff;animation:pop 1.3s forwards;z-index:50}
+@keyframes pop{to{transform:translateY(-70px);opacity:0}}
+.cloud{animation:drift 60s linear infinite}@keyframes drift{from{transform:translateX(-200px)}to{transform:translateX(1200px)}}
+.sasha{animation:sway 3s ease-in-out infinite;transform-origin:50% 100%}@keyframes sway{50%{transform:rotate(2deg)}}
+.sasha.jump{animation:jump .6s}@keyframes jump{40%{transform:translateY(-22px)}}
+.arm{animation:wave 1.2s ease-in-out infinite;transform-origin:0 0}@keyframes wave{50%{transform:rotate(-25deg)}}
+.sprout{animation:sway 2s ease-in-out infinite;transform-origin:50% 100%}
+.dog{animation:run 14s linear infinite}@keyframes run{0%{transform:translateX(0) scaleX(1)}49%{transform:translateX(420px) scaleX(1)}50%{transform:translateX(420px) scaleX(-1)}99%{transform:translateX(0) scaleX(-1)}100%{transform:translateX(0) scaleX(1)}}
+.dog.scared{animation-duration:3s}
+.tail{animation:wag .3s ease-in-out infinite alternate;transform-origin:0 0}@keyframes wag{to{transform:rotate(25deg)}}
+.cat.spook .fur{opacity:1}.fur{opacity:0}
+.cat.spook{animation:hop .4s}@keyframes hop{50%{transform:translateY(-10px)}}
+.ctail{animation:ctail 2s ease-in-out infinite alternate;transform-origin:0 0}@keyframes ctail{to{transform:rotate(-30deg)}}
+.blink{animation:blink 4s infinite}@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.egg{cursor:pointer;animation:bob 1s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-3px)}}
+.wave{animation:pulse 1s ease-out infinite}@keyframes pulse{from{opacity:.9;transform:scale(.6)}to{opacity:0;transform:scale(1.8)}}
+.bf{animation:fly 9s ease-in-out infinite alternate}@keyframes fly{to{transform:translate(150px,-30px)}}
+.sprite{transition:transform .3s}
+.grow{transition:height .8s}
+@media(max-width:600px){.boxes{grid-template-columns:1fr}.say{flex-direction:column}.say .bubble:before{display:none}h2{font-size:19px}}
+</style></head><body>
+<div id="hud"><h1>🌱 Дело о трёх звуках</h1><div id="meter" class="off">🔇 тихо</div><div id="badges"></div><div id="coins">🪙 <span id="cn">0</span></div></div>
+<div id="progress"></div>
+
+<svg id="scene" viewBox="0 0 980 300" aria-label="Ферма">
+<defs>
+<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc8f5"/><stop offset="1" stop-color="#d8f1ff"/></linearGradient>
+<linearGradient id="hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#77c75a"/><stop offset="1" stop-color="#4da23d"/></linearGradient>
+<radialGradient id="bead" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#bfe6ff"/><stop offset="1" stop-color="#5aa8dc"/></radialGradient>
+</defs>
+<rect width="980" height="300" fill="url(#sk)"/>
+<circle cx="880" cy="60" r="34" fill="#ffd84a"/><g stroke="#ffd84a" stroke-width="4"><path d="M880 12v-10M880 108v10M832 60h-10M938 60h10M846 26l-8-8M914 94l8 8M914 26l8-8M846 94l-8 8"/></g>
+<g class="cloud"><ellipse cx="60" cy="50" rx="50" ry="18" fill="#fff"/><ellipse cx="90" cy="40" rx="34" ry="18" fill="#fff"/></g>
+<g class="cloud" style="animation-delay:-30s"><ellipse cx="60" cy="90" rx="40" ry="14" fill="#fff"/><ellipse cx="85" cy="82" rx="28" ry="14" fill="#fff"/></g>
+<path d="M0 190 Q200 120 420 180 T980 170 V300 H0Z" fill="url(#hill)"/>
+<rect y="240" width="980" height="60" fill="#5cae45"/>
+<!-- mill -->
+<g transform="translate(700,100)"><path d="M-22 100 L-14 20 H14 L22 100Z" fill="#e8d3a8" stroke="#8a5a2b" stroke-width="3"/><path d="M-18 20 L0 2 L18 20Z" fill="#c9442f"/>
+<g transform="translate(0,22)"><g id="blades"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="10s" repeatCount="indefinite"/><rect x="-3" y="-44" width="6" height="88" fill="#8a5a2b"/><rect x="-44" y="-3" width="88" height="6" fill="#8a5a2b"/><rect x="3" y="-44" width="16" height="22" fill="#fff" opacity=".8"/><rect x="-19" y="22" width="16" height="22" fill="#fff" opacity=".8"/><rect x="22" y="3" width="22" height="16" fill="#fff" opacity=".8"/><rect x="-44" y="-19" width="22" height="16" fill="#fff" opacity=".8"/></g></g></g>
+<!-- barn -->
+<g transform="translate(70,70)"><rect x="0" y="50" width="190" height="130" fill="#c9442f" stroke="#7a2416" stroke-width="4"/><path d="M-12 56 L95 -6 L202 56Z" fill="#8a2f1e" stroke="#5a1c10" stroke-width="4"/>
+<rect x="62" y="100" width="66" height="80" fill="#a8301e" stroke="#fff" stroke-width="4"/><path d="M62 100 L128 180 M128 100 L62 180" stroke="#fff" stroke-width="4"/><circle cx="95" cy="38" r="12" fill="#fff4cf" stroke="#5a1c10" stroke-width="3"/></g>
+<!-- cat Hertz on roof -->
+<g id="cat" class="cat" transform="translate(150,58)">
+<g class="ctail"><path d="M30 28 q26 -4 24 -28" stroke="#7b8087" stroke-width="7" fill="none" stroke-linecap="round"/></g>
+<ellipse cx="14" cy="26" rx="22" ry="14" fill="#8e949b"/><circle cx="-6" cy="12" r="14" fill="#8e949b"/>
+<path d="M-18 4 l4 -14 l8 8Z M2 2 l6 -14 l4 14Z" fill="#8e949b"/>
+<g class="blink" style="transform-origin:-6px 12px"><circle id="ce1" cx="-11" cy="11" r="3" fill="#7dff6b"/><circle id="ce2" cx="0" cy="11" r="3" fill="#7dff6b"/><rect x="-12" y="9" width="2" height="5" fill="#111"/><rect x="-1" y="9" width="2" height="5" fill="#111"/></g>
+<path d="M-8 17l2 2l2 -2" stroke="#fff" fill="none"/>
+<g class="fur" stroke="#555" stroke-width="2"><path d="M-14 0l-3 -8M-8 -2l0 -9M-2 0l3 -8M10 14l0 -8M18 14l3 -8"/></g>
+<text id="catsay" x="-10" y="-14" font-size="13" font-weight="700" fill="#222" text-anchor="middle"></text>
+<rect x="-34" y="46" width="70" height="16" rx="8" fill="#fff" stroke="#8a5a2b" stroke-width="2"/><text x="1" y="58" font-size="11" font-weight="700" text-anchor="middle" fill="#3b2a1a">Герц</text></g>
+<rect x="68" y="0" width="1" height="1" fill="none"/>
+<!-- fence -->
+<g stroke="#8a5a2b" stroke-width="5"><path d="M0 255H980M0 275H980"/><g stroke-width="7"><path d="M20 245v38M120 245v38M220 245v38M320 245v38M420 245v38M520 245v38M620 245v38M720 245v38M820 245v38M920 245v38"/></g></g>
+<!-- radish beds -->
+<g id="beds"></g>
+<!-- speakers -->
+<g id="spk" transform="translate(300,200)"><rect width="34" height="46" rx="5" fill="#333"/><circle cx="17" cy="16" r="7" fill="#777"/><circle cx="17" cy="33" r="9" fill="#777"/><g id="waves" stroke="#ff7a3d" fill="none" stroke-width="3"></g></g>
+<!-- chickens -->
+<g transform="translate(470,222)"><g class="sprite"><ellipse cx="0" cy="14" rx="16" ry="12" fill="#fff"/><circle cx="14" cy="4" r="8" fill="#fff"/><path d="M21 3l9 3-9 3Z" fill="#f4a21c"/><path d="M10-4q4-8 8 0" fill="#d9442f"/><circle cx="16" cy="2" r="1.8" fill="#111"/><path d="M-4 26v6M4 26v6" stroke="#f4a21c" stroke-width="3"><animate attributeName="d" values="M-4 26v6M4 26v6;M-4 26v3M4 26v6;M-4 26v6M4 26v6" dur="1.2s" repeatCount="indefinite"/></path><animateTransform attributeName="transform" type="rotate" values="0 14 4;22 14 4;0 14 4" dur="1.2s" repeatCount="indefinite"/></g></g>
+<g transform="translate(540,230) scale(.8)"><ellipse cx="0" cy="14" rx="16" ry="12" fill="#e9b266"/><circle cx="14" cy="4" r="8" fill="#e9b266"/><path d="M21 3l9 3-9 3Z" fill="#f4a21c"/><path d="M10-4q4-8 8 0" fill="#d9442f"/><circle cx="16" cy="2" r="1.8" fill="#111"/></g>
+<g id="egg" class="egg" transform="translate(585,258)" style="display:none"><ellipse rx="9" ry="12" fill="#ffd34a" stroke="#b8860b" stroke-width="2"/><text y="4" font-size="10" text-anchor="middle">★</text></g>
+<!-- dog Decibel -->
+<g transform="translate(330,238)"><g id="dogg" class="dog">
+<g style="cursor:pointer" id="dogclick"><ellipse cx="0" cy="12" rx="26" ry="14" fill="#d9a05b"/><g class="tail"><path d="M-24 8q-14 -6 -12 -20" stroke="#b8793a" stroke-width="7" fill="none" stroke-linecap="round"/></g>
+<circle cx="26" cy="0" r="14" fill="#d9a05b"/><ellipse id="ear" cx="18" cy="-6" rx="6" ry="12" fill="#8a5a2b" transform="rotate(20 18 -6)"/><ellipse cx="38" cy="4" rx="8" ry="6" fill="#f2d3a5"/><circle cx="40" cy="2" r="2.5" fill="#111"/><circle cx="29" cy="-4" r="2.4" fill="#111"/>
+<path d="M-12 22v10M12 22v10M-2 22v10M20 22v10" stroke="#b8793a" stroke-width="6" stroke-linecap="round"/></g>
+<rect x="-20" y="-20" width="76" height="16" rx="8" fill="#fff" stroke="#8a5a2b" stroke-width="2" transform="translate(0,-8)"/><text x="18" y="-16" font-size="11" font-weight="700" text-anchor="middle" fill="#3b2a1a">Децибел</text>
+<text id="dogsay" x="20" y="-34" font-size="13" font-weight="800" text-anchor="middle" fill="#c00"></text></g></g>
+<!-- Sasha -->
+<g id="sashaWrap" transform="translate(830,120)"><g id="sasha" class="sasha">
+<ellipse cx="0" cy="168" rx="46" ry="8" fill="#0003"/>
+<path d="M-20 100 v62 h14 v-62Z M6 100 v62 h14 v-62Z" fill="#2f5fa8"/><rect x="-24" y="160" width="20" height="8" rx="4" fill="#6b3d1a"/><rect x="4" y="160" width="20" height="8" rx="4" fill="#6b3d1a"/>
+<path d="M-28 60 h56 v52 h-56Z" fill="#3f78c9"/><rect x="-20" y="58" width="8" height="30" fill="#3f78c9"/><rect x="12" y="58" width="8" height="30" fill="#3f78c9"/>
+<rect x="-14" y="86" width="28" height="18" rx="3" fill="#2f5fa8"/><rect x="-6" y="80" width="3" height="16" fill="#ffe14a"/>
+<circle cx="-12" cy="68" r="3" fill="#ffd34a"/><circle cx="12" cy="68" r="3" fill="#ffd34a"/>
+<path d="M-28 64 q-14 14 -10 30" stroke="#ffe0bd" stroke-width="10" fill="none" stroke-linecap="round"/>
+<g transform="translate(26,64)"><g class="arm"><path d="M0 0 q16 -4 18 -22" stroke="#ffe0bd" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="18" cy="-24" r="6" fill="#ffe0bd"/></g></g>
+<g transform="translate(-40,96)"><ellipse rx="8" ry="11" fill="#e0457b"/><path d="M0 -10q-4 -10 2 -14" stroke="#3a9a3a" stroke-width="3" fill="none"/></g>
+<path d="M-34 30 q-12 -14 0 -26 M34 30 q12 -14 0 -26" fill="none"/>
+<circle cx="0" cy="30" r="30" fill="#ffe0bd"/>
+<path d="M-30 22 q-6 -22 10 -26 q-2 12 8 10 q4 -14 14 -10 q-2 10 8 8 q8 -4 12 4 q4 10 -2 14 q-6 -14 -20 -12 q-14 0 -30 12Z" fill="#e0642a"/>
+<g fill="#e0642a"><path d="M-30 20 q-10 4 -8 14 q8 -2 10 -10Z M30 20 q10 4 8 14 q-8 -2 -10 -10Z"/></g>
+<g fill="#c4602f"><circle cx="-14" cy="36" r="1.4"/><circle cx="-10" cy="39" r="1.4"/><circle cx="-18" cy="39" r="1.4"/><circle cx="14" cy="36" r="1.4"/><circle cx="10" cy="39" r="1.4"/><circle cx="18" cy="39" r="1.4"/></g>
+<circle cx="-18" cy="42" r="6" fill="#ff9b9b" opacity=".6"/><circle cx="18" cy="42" r="6" fill="#ff9b9b" opacity=".6"/>
+<g class="blink" style="transform-origin:0 32px"><ellipse cx="-11" cy="32" rx="4" ry="5" fill="#222"/><ellipse cx="11" cy="32" rx="4" ry="5" fill="#222"/><circle cx="-10" cy="30" r="1.5" fill="#fff"/><circle cx="12" cy="30" r="1.5" fill="#fff"/></g>
+<path id="mouth" d="M-9 46 q9 10 18 0" stroke="#7a2a1a" stroke-width="3" fill="#fff" stroke-linecap="round"/>
+<path id="tear" d="M-14 40 q-3 6 0 8 q3 -2 0 -8Z" fill="#5ab8ff" style="display:none"/>
+<path d="M-46 14 h92 q-6 -4 -12 -6 q-6 -34 -34 -34 q-28 0 -34 34 q-6 2 -12 6Z" fill="#f0c860" stroke="#b8860b" stroke-width="3"/>
+<path d="M-36 6 h72" stroke="#d9442f" stroke-width="7"/>
+<g transform="translate(0,-26)"><circle cx="-13" cy="-4" r="7" fill="none" stroke="#333" stroke-width="3"/><circle cx="13" cy="-4" r="7" fill="none" stroke="#333" stroke-width="3"/><path d="M-6 -4h12" stroke="#333" stroke-width="3"/><circle cx="-13" cy="-4" r="5" fill="#cdeeff" opacity=".6"/><circle cx="13" cy="-4" r="5" fill="#cdeeff" opacity=".6"/></g>
+<g class="sprout" transform="translate(0,-32)"><path d="M0 0 q0 -14 -2 -18" stroke="#3a9a3a" stroke-width="4" fill="none"/><ellipse cx="-9" cy="-20" rx="9" ry="5" fill="#59c24a" transform="rotate(-30 -9 -20)"/><ellipse cx="9" cy="-24" rx="9" ry="5" fill="#59c24a" transform="rotate(30 9 -24)"/></g>
+</g><g id="stars"></g></g>
+</svg>
+
+<main><div class="panel" id="panel"></div></main>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const S={stage:0,coins:0,badges:[],run:1,dB:{traffic:73,shock:73},eggs:0,seedCups:0,fair:true,watered:[],root:{},data:{}};
+const STAGES=["Знакомство","Два звука","Колонки","Полив","Посев","Семь дней","Слепой замер","Кто «Шок»?","Повтор","Микроскоп","Суд","Урожай"];
+const REAL={r1:{germ:[96,94,94],root:[3.04,3.53,1.94],n:50},r2:{germ:[46,43,44],root:[8.26,9.26,7.39],n:50}};
+const NAMES=["Тишина","Трафик","Шок"];
+
+/* ---------- HUD ---------- */
+function addCoins(n,label){S.coins=Math.max(0,S.coins+n);$("#cn").textContent=S.coins;if(label)pop(label,innerWidth/2,90)}
+function pop(t,x,y){const d=document.createElement("div");d.className="pop";d.textContent=t;d.style.left=x+"px";d.style.top=y+"px";document.body.appendChild(d);setTimeout(()=>d.remove(),1300)}
+function badge(n){if(S.badges.includes(n))return;S.badges.push(n);$("#badges").insertAdjacentHTML("beforeend",`<span class="badge">🏅 ${n}</span>`);pop("🏅 "+n,innerWidth/2,120)}
+function drawProgress(){$("#progress").innerHTML=STAGES.map((n,i)=>`<i class="${i<S.stage?"done":i==S.stage?"cur":""}" title="${n}"></i>`).join("")}
+function bump(n){S.stage=n;drawProgress();render();scrollTo({top:0,behavior:"smooth"})}
+
+/* ---------- Sasha emotions ---------- */
+function mood(m){const mo=$("#mouth"),t=$("#tear"),s=$("#sasha");t.style.display="none";
+ if(m=="happy"){mo.setAttribute("d","M-11 44 q11 16 22 0Z");s.classList.remove("jump");void s.offsetWidth;s.classList.add("jump");sparks()}
+ else if(m=="sad"){mo.setAttribute("d","M-8 52 q8 -9 16 0");mo.setAttribute("fill","none");t.style.display="block"}
+ else if(m=="think"){mo.setAttribute("d","M-7 49 h14");mo.setAttribute("fill","none")}
+ if(m!="think"&&m!="sad")mo.setAttribute("fill","#fff");
+ setTimeout(()=>{mo.setAttribute("d","M-9 46 q9 10 18 0");mo.setAttribute("fill","#fff");t.style.display="none"},2200)}
+function sparks(){const g=$("#stars");g.innerHTML="";for(let i=0;i<6;i++){const a=i/6*6.28,x=Math.cos(a)*50,y=Math.sin(a)*40+20;g.insertAdjacentHTML("beforeend",`<text x="${x}" y="${y}" font-size="20" text-anchor="middle">⭐<animate attributeName="opacity" from="1" to="0" dur="1s" fill="freeze"/></text>`)}setTimeout(()=>g.innerHTML="",1100)}
+function good(msg){mood("happy");return `<div class="feedback good">✅ ${msg}</div>`}
+function bad(msg){mood("sad");return `<div class="feedback bad">❌ ${msg}</div>`}
+
+/* ---------- Farm scene ---------- */
+function drawBeds(){const g=$("#beds");let h="";const n=Math.min(S.stage,11);
+ for(let i=0;i<8;i++){const x=40+i*120,grown=S.stage>=5&&i<S.stage-3?1:0;
+  h+=`<ellipse cx="${x+40}" cy="288" rx="46" ry="9" fill="#7a4a22"/>`;
+  if(i<n){const k=Math.min(1,.3+i*.1);h+=`<g transform="translate(${x+40},288) scale(${k+.4})"><path d="M-8 0 q-14 -16 -4 -26 M0 0 q0 -24 0 -30 M8 0 q14 -16 4 -26" stroke="#2f9a3a" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="0" cy="0" rx="9" ry="8" fill="#e0457b"/></g>`}}
+ g.innerHTML=h}
+const speaker={on:false};
+function setSpeaker(kind,db){const w=$("#waves"),sp=$("#spk");w.innerHTML="";
+ if(!kind){sp.style.opacity=.6;return}
+ sp.style.opacity=1;
+ for(let i=0;i<3;i++){const d=kind=="traffic"?`<path class="wave" style="animation-delay:${i*.33}s;transform-origin:40px 25px" d="M44 10 q14 15 0 30" />`:`<path class="wave" style="animation-delay:${i*.4}s;transform-origin:40px 25px;animation-duration:.5s" d="M46 8 l8 10 l-6 4 l10 12 l-6 4" stroke="#ffb400"/>`;w.insertAdjacentHTML("beforeend",d)}
+ const dg=$("#dogg"),cat=$("#cat");
+ if(kind=="shock"){dg.classList.add("scared");cat.classList.add("spook");$("#dogsay").textContent="Ай!";$("#catsay").textContent="Мяу!!";setTimeout(()=>{$("#dogsay").textContent="";$("#catsay").textContent=""},1800)}
+}
+function calm(){setSpeaker(null);$("#dogg").classList.remove("scared");$("#cat").classList.remove("spook")}
+$("#dogclick").onclick=()=>{$("#dogsay").textContent="Гав!";setTimeout(()=>$("#dogsay").textContent="",1000)};
+$("#cat").style.cursor="pointer";$("#cat").onclick=()=>{$("#catsay").textContent="Мур!";setTimeout(()=>$("#catsay").textContent="",1000)};
+function layEgg(){const e=$("#egg");e.style.display="block";e.setAttribute("transform","translate("+(560+Math.random()*60)+",258)")}
+$("#egg").onclick=ev=>{$("#egg").style.display="none";S.eggs++;addCoins(1);pop("+1 🥚",ev.clientX,ev.clientY)};
+
+/* ---------- Audio ---------- */
+let AC,noiseBuf;
+function ac(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();const l=AC.sampleRate*2;noiseBuf=AC.createBuffer(1,l,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<l;i++)d[i]=Math.random()*2-1}if(AC.state=="suspended")AC.resume();return AC}
+let cur=null;
+function stopSound(){if(cur){try{cur.stop()}catch(e){}cur=null}calm();meter(null)}
+function meter(db){const m=$("#meter");clearInterval(meter.t);
+ if(db==null){m.className="off";m.textContent="🔇 тихо";return}
+ const upd=()=>{const v=db+(Math.random()*1.6-.8);m.textContent="🔊 "+v.toFixed(1)+" дБ";m.className=(db>=70&&db<=76)?"ok":"hi"};upd();meter.t=setInterval(upd,160)}
+function playSound(kind,db,secs){
+ stopSound();const a=ac();const vol=Math.min(1,Math.pow(10,(db-75)/20)*.9);
+ const g=a.createGain();g.gain.value=vol;g.connect(a.destination);
+ // try real file first
+ const el=new Audio("sounds/"+kind+".mp3");el.volume=Math.min(1,vol);
+ let fell=false;
+ const synth=()=>{if(fell)return;fell=true;
+  if(kind=="traffic"){const s=a.createBufferSource();s.buffer=noiseBuf;s.loop=true;const f=a.createBiquadFilter();f.type="lowpass";f.frequency.value=420;const o=a.createOscillator();o.frequency.value=62;const og=a.createGain();og.gain.value=.35;o.connect(og).connect(g);s.connect(f).connect(g);s.start();o.start();cur={stop(){s.stop();o.stop()}}}
+  else{const t0=a.currentTime;const ns=[];let t=0;while(t<secs){const o=a.createOscillator();o.type="square";o.frequency.value=90;const eg=a.createGain();eg.gain.setValueAtTime(0,t0+t);eg.gain.linearRampToValueAtTime(1,t0+t+.005);eg.gain.exponentialRampToValueAtTime(.001,t0+t+.18);const s=a.createBufferSource();s.buffer=noiseBuf;const ng=a.createGain();ng.gain.setValueAtTime(.8,t0+t);ng.gain.exponentialRampToValueAtTime(.001,t0+t+.12);o.connect(eg).connect(g);s.connect(ng).connect(g);o.start(t0+t);o.stop(t0+t+.2);s.start(t0+t);s.stop(t0+t+.15);t+=.55+Math.random()*.9}cur={stop(){}}}};
+ el.addEventListener("error",synth);
+ el.play().then(()=>{if(!fell){fell=true;cur={stop(){el.pause()}};}}).catch(synth);
+ setSpeaker(kind,db);meter(db);
+ if(secs){clearTimeout(playSound.t);playSound.t=setTimeout(()=>{stopSound();el.pause()},secs*1000)}
+}
+
+/* ---------- helpers ---------- */
+function say(text,who="Саша"){return `<div class="say"><div class="bubble"><div class="who">${who}</div>${text}</div></div>`}
+function next(label="Дальше ▶",fn){return `<div class="row"><button id="nx">${label}</button></div>`}
+function wire(fn){const b=$("#nx");if(b)b.onclick=fn}
+const P=$("#panel");
+
+/* ---------- Stages ---------- */
+function render(){stopSound();layEgg();drawBeds();(R[S.stage]||R[0])()}
+const R=[];
+
+R[0]=()=>{P.innerHTML=`<h2>Дело о трёх звуках</h2>`+say("Привет! Я Саша, фермер-исследователь из села Озёрское. Это мой пёс <b>Децибел</b>, а на крыше амбара сидит кот <b>Герц</b>. Мы выясним, как звук влияет на редис. Растение не может ни убежать, ни закрыть уши!")+
+ `<p class="note">Совет: щёлкайте по Децибелу и Герцу, а золотые яйца у кур дают монеты. Для звука включите колонки на устройстве.</p>`+next("Начать расследование ▶");wire(()=>bump(1))};
+
+R[1]=()=>{P.innerHTML=`<h2>Какой звук неприятнее?</h2>`+say("Послушай два звука. Нажми каждую кнопку, потом проголосуй.")+
+ `<div class="row"><button id="s1" class="alt">▶ Звук А (5 с)</button><button id="s2" class="red">▶ Звук Б (5 с)</button><button id="st" class="alt">■ Стоп</button></div>
+ <div id="vote" class="row" style="display:none"><b>Какой неприятнее?</b><button id="v1">А</button><button id="v2">Б</button></div><div id="out"></div>`;
+ let heard={};const h=k=>{heard[k]=1;if(heard.t&&heard.s)$("#vote").style.display="flex"};
+ $("#s1").onclick=()=>{playSound("traffic",72,5);heard.t=1;h("t")};
+ $("#s2").onclick=()=>{playSound("shock",72,5);heard.s=1;h("s")};
+ $("#st").onclick=stopSound;
+ const fin=v=>{stopSound();$("#vote").style.display="none";addCoins(5,"+5");
+  $("#out").innerHTML=`<div class="feedback good">Ты выбрал(а) «${v}». А теперь шумомер: <b>оба звука — 72 дБ</b>. Громкость одинаковая!</div>`+say("Значит, неприятным звук делает не громкость. А что тогда? Проверим на редисе!")+next("К колонкам ▶");wire(()=>bump(2))};
+ $("#v1").onclick=()=>fin("А — ровный гул");$("#v2").onclick=()=>fin("Б — резкие удары")};
+
+R[2]=()=>{P.innerHTML=`<h2>Настрой колонки</h2>`+say("Громкость должна быть <b>одинаковой: 70–75 дБ</b>. Отличаться должен только характер звука. Выставь ползунки и нажми «Проверить».")+
+ `<div class="row"><div class="card"><b>🚗 Трафик (ровный гул)</b><input id="rt" type="range" min="50" max="95" value="60"><div id="lt">60 дБ</div><button id="pt" class="alt">▶ Послушать</button></div>
+ <div class="card"><b>⚡ Шок (резкие удары)</b><input id="rs" type="range" min="50" max="95" value="88"><div id="ls">88 дБ</div><button id="ps" class="red">▶ Послушать</button></div></div>
+ <div class="row"><button id="chk">Проверить шумомером</button></div><div id="out"></div>`;
+ const bind=(r,l,k)=>{$(r).oninput=()=>{$(l).textContent=$(r).value+" дБ";S.dB[k]=+$(r).value;if(cur)playSound(k,+$(r).value,5)}};
+ bind("#rt","#lt","traffic");bind("#rs","#ls","shock");S.dB={traffic:60,shock:88};
+ $("#pt").onclick=()=>playSound("traffic",S.dB.traffic,5);$("#ps").onclick=()=>playSound("shock",S.dB.shock,5);
+ $("#chk").onclick=()=>{stopSound();const a=S.dB.traffic,b=S.dB.shock,ok=x=>x>=70&&x<=75;
+  if(ok(a)&&ok(b)){addCoins(10,"+10");$("#out").innerHTML=good(`Трафик ${a} дБ, Шок ${b} дБ — в диапазоне 70–75 дБ. Опыт честный!`)+next("К поливу ▶");wire(()=>bump(3))}
+  else $("#out").innerHTML=bad(`Сейчас ${a} и ${b} дБ. Нужно, чтобы оба были от 70 до 75, иначе мы проверяем громкость, а не характер звука.`)}};
+
+R[3]=()=>{const steps=["Пилотный стакан","Тишина","Трафик","Шок"];let i=0,res=[];
+ P.innerHTML=`<h2>Смочи шарики гидрогеля</h2>`+say("В гидрогеле корень видно сквозь шарики. В <b>пилотном</b> опыте на 20 семенах я понял: лишняя вода на дне вредна. Останови стрелку в зелёной зоне!")+`<div id="w"></div>`;
+ const step=()=>{if(i>=steps.length){const hit=res.filter(x=>x).length;badge("Пилотный опыт");$("#w").innerHTML=`<div class="feedback good">Полив готов, попаданий: ${hit} из 4. Вода у всех групп одинаковая — отличаться будет только звук.</div>`+next("К посеву ▶");wire(()=>bump(4));return}
+  $("#w").innerHTML=`<b>${steps[i]}</b> (${i+1}/4)<div class="water"><div class="zone" style="left:28%;width:44%"></div><div class="needle" id="nd"></div></div><button id="stop">💧 Стоп!</button><div id="o"></div>`;
+  let x=0,dir=1,last=performance.now(),raf;const tick=t=>{const dt=t-last;last=t;x+=dir*dt/3500*100;if(x>100){x=100;dir=-1}if(x<0){x=0;dir=1}$("#nd").style.left=x+"%";raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick);
+  $("#stop").onclick=()=>{cancelAnimationFrame(raf);const ok=x>=28&&x<=72;res.push(ok);$("#stop").disabled=true;
+   if(ok){addCoins(5,"+5");$("#o").innerHTML=good(i==0?"В пилоте так и надо: влажные шарики, но без воды на дне.":"Ровно столько воды, сколько нужно.")}
+   else{addCoins(-2,"−2");$("#o").innerHTML=bad(x<28?"Недолив: шарики сморщатся.":"Перелив: вода на дне вредна для корней.")}
+   $("#o").innerHTML+=`<div class="row"><button id="nn">${i<3?"Следующий стакан ▶":"Готово ▶"}</button></div>`;$("#nn").onclick=()=>{i++;step()}}};
+ step()};
+
+function cupSVG(seed,id){return `<svg class="cup" viewBox="0 0 56 80" data-i="${id}"><path d="M6 8 h44 l-5 66 h-34Z" fill="#e8f6ff88" stroke="#4a6a85" stroke-width="3"/>
+ ${[[18,58],[34,58],[26,44],[16,30],[36,30]].map(([x,y],k)=>`<circle cx="${x}" cy="${y}" r="9" fill="url(#bead)" stroke="#3d8cc0" stroke-width="1"/>`).join("")}
+ ${seed?`<ellipse cx="26" cy="30" rx="4" ry="3" fill="#6b2a1a"/><ellipse cx="26" cy="30" rx="2" ry="1.2" fill="#c0603a"/>`:""}</svg>`}
+R[4]=()=>{const sown=new Set();P.innerHTML=`<h2>Посев: по одному семени в шарик</h2>`+say("Три группы по 5 стаканов, в каждом по 10 семян — всего <b>150 семян</b>. Нажми на каждый стакан, чтобы положить семена в шарики геля.")+
+ `<div class="boxes">${NAMES.map((n,g)=>`<div class="box">${["🔇","🚗","⚡"][g]} ${n}<div class="cups">${[0,1,2,3,4].map(k=>cupSVG(false,g*5+k)).join("")}</div></div>`).join("")}</div><div id="cnt" class="note">Посеяно стаканов: 0 из 15 (0 семян)</div><div id="o"></div>`;
+ document.querySelectorAll("svg.cup").forEach(c=>c.onclick=()=>{const i=c.dataset.i;if(sown.has(i))return;sown.add(i);c.outerHTML=cupSVG(true,i).replace("<svg",'<svg style="pointer-events:none"');$("#cnt").textContent=`Посеяно стаканов: ${sown.size} из 15 (${sown.size*10} семян)`;
+  if(sown.size==15){addCoins(10,"+10");$("#o").innerHTML=good("150 семян посеяно. Отличаться будет только звук!")+next("Запустить звук ▶");wire(()=>bump(5))}})};
+
+R[5]=()=>{let day=0;const ev={2:{t:"Кот Герц хочет передвинуть коробку «Шок» к окну: там светлее.",o:[["Нет, коробки стоят по плану — свет у всех должен быть одинаковым.",1],["Ладно, пусть Герц передвинет.",0]],why:"Изменится свет, а не только звук — опыт перестанет быть честным."},
+  4:{t:"Сосед заглянул и говорит: «Подсказать, в каком ящике «Шок»? Ты же всё равно знаешь!»",o:[["Нет! Группы подписаны значками, а стаканы выдаёт папа — это слепой подсчёт.",1],["Пусть подскажет, мне интересно.",0]],why:"Если знаешь группу, можно невольно «подгонять» измерения."},
+  6:{t:"Шумомер в «Трафике» показывает 85 дБ — слишком громко!",o:[["Вернуть 70–75 дБ и записать, что это случилось.",1],["Оставить, так даже интереснее.",0]],why:"Громкость должна быть одинаковой, иначе сравнение нечестное."}};
+ const draw=()=>{const k=day/7;P.innerHTML=`<h2>День ${day} из 7</h2>`+say(day==0?"Звук играет 8 часов в день. Листай дни и смотри, как растёт редис!":day==7?"Семь дней прошли. Время мерить корни!":"Растёт! Шумомер я проверяю каждый день.")+
+  `<div class="boxes">${NAMES.map((n,g)=>{const f=[1,1.15,.65][g];const h=Math.max(6,k*60*f);return `<div class="box">${["🔇","🚗","⚡"][g]} ${n}<svg viewBox="0 0 120 110" width="100%" height="110"><path d="M20 6 h80 l-8 100 h-64Z" fill="#e8f6ff55" stroke="#fff" stroke-width="3"/>${[30,60,90].map(x=>`<circle cx="${x}" cy="22" r="10" fill="url(#bead)"/>`).join("")}${[30,60,90].map((x,j)=>`<rect x="${x-2}" y="30" width="4" height="${h*(1-j*.05)}" rx="2" fill="#f4f0e0"/><circle cx="${x}" cy="22" r="3" fill="#6b2a1a"/>`).join("")}</svg></div>`}).join("")}</div><div id="o"></div><div class="row"><button id="nd">${day<7?"Следующий день ▶":"К измерению ▶"}</button></div>`;
+  if(day>0&&day<7)playSound(["traffic","shock"][day%2],S.dB.traffic>=70&&S.dB.traffic<=75?S.dB.traffic:72,2);
+  $("#nd").onclick=()=>{stopSound();if(day==7){bump(6);return}day++;if(ev[day])event(day);else draw()}};
+ const event=d=>{const e=ev[d];P.innerHTML=`<h2>День ${d}: событие</h2>`+say(e.t)+e.o.map((o,i)=>`<button class="opt" data-i="${i}">${o[0]}</button>`).join("")+`<div id="o"></div>`;
+  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{const ok=e.o[+b.dataset.i][1];document.querySelectorAll(".opt").forEach(x=>x.disabled=true);b.classList.add(ok?"right":"wrong");
+   if(ok){addCoins(10,"+10");$("#o").innerHTML=good("Верно! Опыт остался честным.")}else{S.fair=false;addCoins(-5,"−5");$("#o").innerHTML=bad(e.why)}
+   $("#o").innerHTML+=`<div class="row"><button id="cn2">Дальше ▶</button></div>`;$("#cn2").onclick=draw})};
+ draw()};
+
+function beadsRoot(len,max){const n=Math.round(len/max*8);return `<svg viewBox="0 0 80 ${40+max*22}" width="70"><g>${Array.from({length:10},(_,i)=>`<circle cx="40" cy="${20+i*20}" r="9" fill="url(#bead)" stroke="#3d8cc0"/>`).join("")}</g><ellipse cx="40" cy="20" rx="4" ry="3" fill="#6b2a1a"/><rect x="38" y="22" width="4" height="${n*20}" fill="#fff" stroke="#999"/></svg>`}
+R[6]=()=>{const data=S.run==1?REAL.r1:REAL.r2;const order=S.run==1?[2,0,1]:[1,2,0];const labels=["А","Б","В"];S.order=order;S.meas=[];let i=0;
+ const mx=Math.max(...data.root)*1.25;
+ const draw=()=>{if(i>=3){P.innerHTML=`<h2>Измерения готовы</h2>`+say("Я записал всё, не зная, где какая группа. Это <b>слепой подсчёт</b>.")+next("Открыть группы ▶");badge("Слепой подсчёт");wire(()=>bump(S.run==1?7:7));return}
+  const g=order[i],true_=data.root[g]/ (S.run==1?1:1);
+  P.innerHTML=`<h2>Слепой замер ${S.run==1?"(1-й прогон)":"(2-й прогон)"}: стакан ${labels[i]}</h2>`+say("Папа выдал стакан без подписи. Кликни по линейке там, где кончается корень (0–"+mx.toFixed(1)+" мм).")+
+  `<div class="row"><div style="text-align:center"><b>Стакан ${labels[i]}</b><br>${beadsRoot(true_,mx)}</div><div style="flex:1"><div class="ruler" id="ru">${[0,.25,.5,.75,1].map(f=>`<span style="left:${f*96}%">${(f*mx).toFixed(1)}</span>`).join("")}</div><div class="note">Ориентир: корень на рисунке слева — длина около ${(true_/mx*100).toFixed(0)}% линейки.</div></div></div><div id="o"></div>`;
+  $("#ru").onclick=e=>{const r=$("#ru").getBoundingClientRect();const f=(e.clientX-r.left)/r.width;const v=f*mx;$("#ru").insertAdjacentHTML("beforeend",`<div class="mark" style="left:${f*100}%"></div>`);$("#ru").onclick=null;
+   const err=Math.abs(v-true_);S.meas.push(v);const pts=err<mx*.08?10:err<mx*.16?5:2;addCoins(pts,"+"+pts);
+   $("#o").innerHTML=(pts>=5?good(`Точно! Погрешность ${err.toFixed(2)} мм.`):bad(`Далековато: погрешность ${err.toFixed(2)} мм. Целься аккуратнее.`))+`<div class="row"><button id="nn">${i<2?"Следующий стакан ▶":"Готово ▶"}</button></div>`;$("#nn").onclick=()=>{i++;draw()}}};
+ draw()};
+
+R[7]=()=>{const data=S.run==1?REAL.r1:REAL.r2;const labels=["А","Б","В"];const order=S.order;
+ P.innerHTML=`<h2>Какой стакан — «Шок»?</h2>`+say("Угадай по корням, какой из стаканов А, Б, В стоял под резкими ударами.")+
+ labels.map((l,i)=>`<button class="opt" data-i="${i}">Стакан ${l}</button>`).join("")+`<div id="o"></div>`;
+ document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;document.querySelectorAll(".opt").forEach(x=>x.disabled=true);const ok=order[i]==2;b.classList.add(ok?"right":"wrong");
+  if(ok)addCoins(10,"+10");
+  const rows=[0,1,2].map(g=>{const li=order.indexOf(g);return `<tr><td>${labels[li]} → ${["🔇","🚗","⚡"][g]} ${NAMES[g]}</td><td>${data.germ[g]}${S.run==1?"%":" из 50"}</td><td><b>${data.root[g].toFixed(2).replace(".",",")} мм</b></td></tr>`}).join("");
+  const sumTxt=S.run==1?"Всхожесть почти одинаковая — это «ложный след»: прорастание от звука почти не зависит. Зато корни в «Шоке» самые короткие, а «Трафик» неожиданно обогнал даже тишину.":"Результат воспроизвёлся: порядок тот же! Числа другие, потому что изменилось правило измерения, но «Шок» снова самый короткий, а «Трафик» — не короче «Тишины».";
+  $("#o").innerHTML=(ok?good("Верно, это «Шок»!"):bad("Не угадал(а). Но по данным видно, где «Шок»."))+`<table><tr><th>Группа</th><th>Проросло</th><th>Корень, 7-й день</th></tr>${rows}</table>`+say(sumTxt)+`<div class="row"><button id="nn">${S.run==1?"Это случайность? Повторим ▶":"К микроскопу ▶"}</button></div>`;
+  if(S.run==2)badge("Повтор опыта");
+  $("#nn").onclick=()=>{if(S.run==1){S.run=2;bump(8)}else bump(9)}})};
+
+R[8]=()=>{P.innerHTML=`<h2>Один опыт — не доказательство</h2>`+say("Первый прогон мог быть случайностью. Как проверить? <b>Повторить!</b> Я посеял новые стаканы (по 50 семян в группе), и мы снова прожили 7 дней.")+
+ `<button class="opt" id="a1">Повторить опыт в тех же условиях с новыми семенами</button><button class="opt" id="a2">Просто поверить первому результату</button><div id="o"></div>`;
+ $("#a2").onclick=()=>{$("#o").innerHTML=bad("Два цветка герани в прошлом году не позволили исключить случайность. Нужен повтор!")};
+ $("#a1").onclick=()=>{addCoins(10,"+10");$("#o").innerHTML=good("Да! Повтор помогает отличить закономерность от случайности.")+next("Прожить 7 дней ▶");wire(()=>{S.stage=6;bump(6)})}};
+
+R[9]=()=>{const hairs=[9,5,5];const labels=NAMES;const seen=[0,0,0];const counted=[0,0,0];let cg=0;
+ const pat=g=>{const a=Array(10).fill(0);for(let i=0;i<hairs[g];i++)a[i]=1;for(let i=9;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};const pats=[0,1,2].map(pat);
+ const draw=()=>{P.innerHTML=`<h2>Микроскоп: корневые волоски</h2>`+say("Мы с папой смотрели корни под микроскопом. Открой все 10 препаратов группы и сосчитай, где видны волоски.")+
+ `<div class="row">${NAMES.map((n,g)=>`<button class="${g==cg?"":"alt"}" data-g="${g}">${["🔇","🚗","⚡"][g]} ${n} (${seen[g]}/10)</button>`).join("")}</div><div class="scope">${pats[cg].map((h,i)=>`<button class="slide" data-i="${i}">№${i+1}</button>`).join("")}</div><div id="o" class="note"></div>`;
+  document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{cg=+b.dataset.g;draw();(window.__seenSet||[]);restore()});
+  document.querySelectorAll(".slide").forEach(b=>b.onclick=()=>open(b,+b.dataset.i))};
+ const opened=[new Set(),new Set(),new Set()];
+ function restore(){document.querySelectorAll(".slide").forEach(b=>{if(opened[cg].has(+b.dataset.i))paint(b,+b.dataset.i)})}
+ function paint(b,i){const h=pats[cg][i];b.classList.add("seen");b.innerHTML=`<svg viewBox="0 0 100 100" width="100%" height="100%"><rect width="100" height="100" fill="#dff1d8"/><path d="M-5 55 Q50 40 105 58 L105 75 Q50 62 -5 72Z" fill="#f4f0e0" stroke="#9a9a7a" stroke-width="2"/>${h?Array.from({length:14},(_,k)=>{const x=6+k*7;return `<path d="M${x} ${k%2?58:56} q${k%2?-3:3} -14 ${k%3-1} -22" stroke="#fff" stroke-width="2" fill="none"/><path d="M${x} ${k%2?58:56} q${k%2?-3:3} -14 ${k%3-1} -22" stroke="#7a8a6a" stroke-width=".6" fill="none"/>`}).join(""):""}</svg><div style="position:absolute;bottom:6px;width:100%;font-size:12px">${h?"волоски есть":"волосков нет"}</div>`}
+ function open(b,i){if(opened[cg].has(i))return;opened[cg].add(i);seen[cg]=opened[cg].size;paint(b,i);
+  document.querySelectorAll("[data-g]")[cg].textContent=`${["🔇","🚗","⚡"][cg]} ${NAMES[cg]} (${seen[cg]}/10)`;
+  if(seen.every(x=>x==10)){setTimeout(done,500)}}
+ function done(){P.innerHTML=`<h2>Итог под микроскопом</h2><table><tr><th>Группа</th><th>Препаратов с волосками</th></tr>${NAMES.map((n,g)=>`<tr><td>${["🔇","🚗","⚡"][g]} ${n}</td><td><b>${hairs[g]} из 10</b></td></tr>`).join("")}</table>`+say("В «Тишине» волоски хорошо видны в 9 препаратах из 10, а в «Трафике» и «Шоке» — только в 5 из 10.")+next("На суд ▶");addCoins(15,"+15");wire(()=>bump(10))}
+ draw()};
+
+R[10]=()=>{P.innerHTML=`<h2>Суд над гипотезой</h2>`+say("Моя гипотеза: растения прорастают и растут <b>по-разному</b> при звуках одинаковой громкости, но разного характера. Какой вердикт?")+
+ `<button class="opt" data-v="a">Подтвердилась полностью</button><button class="opt" data-v="b">Подтвердилась частично</button><button class="opt" data-v="c">Не подтвердилась</button><div id="o"></div>`;
+ document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{const ok=b.dataset.v=="b";
+  if(!ok){$("#o").innerHTML=bad(b.dataset.v=="a"?"Всхожесть почти не зависит от звука, а «Трафик» не короче тишины. Не полностью.":"Корни в «Шоке» короче в обоих прогонах — кое-что подтвердилось.");return}
+  document.querySelectorAll(".opt").forEach(x=>x.disabled=true);b.classList.add("right");addCoins(20,"+20");
+  $("#o").innerHTML=good("Верно! Всхожесть от звука зависит слабо. Корни в «Шоке» короче в обоих прогонах, а в «Трафике» не короче, чем в тишине.")+`<h3>Что нельзя утверждать? Отметь всё верное:</h3>
+  <label class="opt"><input type="checkbox" data-c="1"> Каждая группа стояла в одной коробке</label><label class="opt"><input type="checkbox" data-c="1"> Опыт шёл всего 7 дней</label><label class="opt"><input type="checkbox" data-c="1"> Только один сорт редиса, различия небольшие</label><label class="opt"><input type="checkbox" data-c="0"> Звук точно вредит всем растениям мира</label><div class="row"><button id="ck">Проверить</button></div><div id="o2"></div>`;
+  $("#ck").onclick=()=>{const bx=[...document.querySelectorAll("[data-c]")];const okAll=bx.every(x=>(x.dataset.c=="1")==x.checked);
+   if(okAll){addCoins(15,"+15");badge("Честный вывод");$("#o2").innerHTML=good("Да. Это не оправдание, а честность учёного.")+next("К финалу ▶");wire(()=>bump(11))}else $("#o2").innerHTML=bad("Подумай: первые три пункта — ограничения опыта, последний — вывод, которого мы не делали.")}})};
+
+R[11]=()=>{drawProgress();$("#progress").innerHTML=STAGES.map(()=>'<i class="done"></i>').join("");
+ P.innerHTML=`<h2>🌾 Урожай собран!</h2>`+say("Дело о трёх звуках не закрыто, но первый шаг сделан! Децибел и Герц одобряют.")+
+ `<div class="row"><div class="card"><b>Монеты:</b> 🪙 ${S.coins}<br><b>Золотые яйца:</b> 🥚 ${S.eggs}<br><b>Значки:</b> ${S.badges.map(b=>"🏅 "+b).join(", ")||"—"}${S.fair?"":"<br><span class='note'>Был(а) пропущен честный выбор в событиях — попробуй ещё раз!</span>"}</div>
+ <div class="card"><b>Что мы узнали</b><ul><li>Всхожесть от звука зависит слабо.</li><li>Корни в «Шоке» короче в обоих прогонах.</li><li>«Трафик» не короче «Тишины».</li><li>Волоски: 9 из 10 против 5 из 10.</li></ul></div></div>
+ <p class="note"><b>Что дальше:</b> повторить опыт с несколькими коробками на группу и проверить другие растения.</p><div class="row"><button id="nx">Новый сезон 🔄</button></div>`;
+ wire(()=>{S.stage=0;S.coins=0;S.badges=[];S.run=1;S.fair=true;S.eggs=0;$("#cn").textContent=0;$("#badges").innerHTML="";bump(0)})};
+
+drawProgress();render();
+setInterval(()=>{if(!$("#egg").style.display||$("#egg").style.display=="none")layEgg()},25000);
+</script></body></html>
